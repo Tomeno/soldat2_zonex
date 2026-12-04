@@ -3,6 +3,8 @@
     "Rules": {
 	  "SlowFinale": {},
 	  "VoteFix": {},
+	  "MapChangeFix": {},
+	  "GrenadeStuckFix": {},
       "ColoredTrails": {
         "TeamGamesOnly": false,
         "ColorizeBullets": true
@@ -10,15 +12,21 @@
       "KillsDeathsCount": {
         "MultiKillSecs": 5.0
       },
-      "Available": {
-        "-PrimaryWeapons": ["Minigun"]
-      },
 	  "RankBalance": {},
       "SnailBotsX": {},
+	  "SpectatorCrosshair": {},
       "BotsModifier": {
         "BotDecisions": []
       }
-    }
+    },
+	"Core Settings": {
+      "CameraSettings": {
+        "DefaultPlayFieldOfView": 5.5,
+        "MinPlayFieldOfView": 5.5,
+        "MaxPlayFieldOfView": 5.5,
+        "SpectatorFieldOfView": 9.0,
+	  }
+	}
   },
   "Meta": {
     "Description": "BotsX",

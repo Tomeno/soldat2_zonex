@@ -1,0 +1,27 @@
+{
+  "Objects": {
+    "Rules": {
+      "TeamRespawning": {
+        // "RespawnSecs": 3.0,
+        "PlayerIncreaseRespawnSecs": 0.22,
+        "MaxRespawnSecs": 9.0,
+      },
+      "Available": {
+        // performance issues with multiple miniguns / more than 9 players
+        "-PrimaryWeapons": ["Minigun"]
+      }
+    },
+    "Core Settings": {
+      "GameplaySettings": {
+        "FriendlyBulletCollisions": false
+      }
+    }
+  },
+  "Meta": {
+    "Description": "Adjustments for large pub matches",
+    "Author": "noerw",
+    "Version": "1.0",
+    "Game": "Soldat2",
+    "GameVersion": "0.8.70"
+  }
+}

@@ -22,6 +22,7 @@ using Random = System.Random;
 // ReSharper disable once CheckNamespace
 public class SnailBotsX: MonoBehaviour
 {
+	bool DEBUG = false;
     private class PriorityQueue<T> {
         private List<KeyValuePair<T, float>> elements = new List<KeyValuePair<T, float>>();
 
@@ -167,6 +168,12 @@ public class SnailBotsX: MonoBehaviour
             public Dirs dirs;
             public List<(NavPoint, float)> neighbors;
 
+            public float dangerScale = 0f;
+            public float airCount = 0f;
+            public bool platform = false;
+            public bool climbable = false;
+            public string dbgData = "";
+            
             public NavPoint(int x, int y, Vector2 newPos) {
                 xi = x;
                 yi = y;
@@ -183,6 +190,8 @@ public class SnailBotsX: MonoBehaviour
         public static int PointsX = -1;
         public static int PointsY = -1;
         public static float PointTargetScale = 2.0f;
+        public static float PointBumpDistance = 0.9f; // Should always stay below half of PointTargetScale
+        public static float CircleTraceRadius = 0.25f;
 
         private static float Heuristic(NavPoint a, NavPoint b)
         {
@@ -190,11 +199,12 @@ public class SnailBotsX: MonoBehaviour
         }
         public static NavPoint[,] Grid = null;
         public static List<NavPoint> AllPoints = null;
+        public static List<NavPoint> SafeFloorPoints = null;
 
         public static LayerMask PathMask;
         
         
-        static List<NavPoint> GetNeigbors(NavPoint start) {
+        static List<NavPoint> GenNeighbors(NavPoint start) {
             var res = new List<NavPoint>();
             int x = start.xi;
             int y = start.yi;
@@ -214,7 +224,7 @@ public class SnailBotsX: MonoBehaviour
             return res;
         }
         
-        static List<(NavPoint, float)> GetNeigborsDist(NavPoint start) {
+        static List<(NavPoint, float)> GenNeighborsDist(NavPoint start) {
             var res = new List<(NavPoint, float)>();
             int x = start.xi;
             int y = start.yi;
@@ -347,12 +357,25 @@ public class SnailBotsX: MonoBehaviour
             }
             return true;
         }
+
+        private static bool CheckProtoCollision(Collider2D collider)
+        {
+	        ProtoshapeEdit pe = collider.GetComponent<ProtoshapeEdit>();
+	        if (!pe)
+		        return false;
+	        var shapeType = pe.mapData.type;
+	        if (shapeType == ProtoshapeEdit.ColliderType.Solid ||
+	            shapeType == ProtoshapeEdit.ColliderType.PlayersCollide ||
+	            shapeType == ProtoshapeEdit.ColliderType.Deadly)
+		        return true;
+	        return false;
+        }
         public static void InitializeGlobal() {
             Map map = Map.Get;
             Bounds bounds = map.bounds;
             float mapW = bounds.size.x;
             float mapH = bounds.size.y;
-            PathMask = LayerMask.GetMask(new string[]{"Gostek","Ground"});
+            PathMask = LayerMaskExtensions.NamesToMask("Ground", "Physical", "Obstacle", "Buildable");//LayerMask.GetMask(new string[]{"Gostek"});
             PointsX = (int)(mapW / PointTargetScale);
             PointsY = (int)(mapH / PointTargetScale);
             
@@ -364,13 +387,49 @@ public class SnailBotsX: MonoBehaviour
             for (int x = 0; x < PointsX; x++) {
                 for (int y = 0; y < PointsY; y++)
                 {
-                    Vector2 targetPoint = PointsCoordPos(x, y);
-                    int hits = Physics2D.OverlapPointNonAlloc(targetPoint, colliderResults, PathMask);
-                    if (hits == 0)
+	                Vector2 targetPoint = PointsCoordPos(x, y);
+	                bool ok = true;
+	                {
+		                int hits = Physics2D.OverlapPointNonAlloc(targetPoint, colliderResults, PathMask);
+		                for (int i = 0; i < hits; i++)
+		                {
+			                var hit = colliderResults[i];
+			                if (CheckProtoCollision(hit))
+			                {
+				                ok = false;
+				                break;
+			                }
+		                }
+	                }
+
+                    if (!ok)
+	                    continue;
+
+                    // Bump points away from walls
+                    var bump_directions = new []{
+	                    Vector2.right,
+	                    Vector2.left,
+	                    Vector2.up,
+	                    Vector2.down,
+	                    (Vector2.right+Vector2.down).normalized,
+	                    (Vector2.right+Vector2.up).normalized,
+	                    (Vector2.left+Vector2.down).normalized,
+	                    (Vector2.left+Vector2.up).normalized,
+                    };
+                    foreach (var dir in bump_directions)
                     {
-                        Grid[x, y] = new NavPoint(x, y, targetPoint);
+	                    int hits = Physics2D.RaycastNonAlloc(targetPoint, dir, rayResults, PointBumpDistance, PathMask);
+	                    for (int i = 0; i < hits; i++)
+	                    {
+		                    var hit = rayResults[i];
+		                    if (CheckProtoCollision(hit.collider))
+		                    {
+			                    targetPoint = hit.point - (dir * PointBumpDistance);
+		                    }
+	                    }
                     }
-                    // Maybe TODO: if we're near the edge of a wall, try to nudge the point out of it if possible
+                    
+                    Grid[x, y] = new NavPoint(x, y, targetPoint);
                 }
             }
             
@@ -387,7 +446,7 @@ public class SnailBotsX: MonoBehaviour
                         if (neigbor != null)
                         {
                             Vector2 delta = neigbor.pos - point.pos;
-                            int hits = Physics2D.RaycastNonAlloc(point.pos, delta.normalized, rayResults, delta.magnitude);
+                            int hits = Physics2D.CircleCastNonAlloc(point.pos, CircleTraceRadius, delta.normalized, rayResults, delta.magnitude);
                             if (CheckHits(hits, rayResults))
                             {
                                 point.dirs |= Dirs.Right;
@@ -400,7 +459,7 @@ public class SnailBotsX: MonoBehaviour
                         if (neigbor != null)
                         {
                             Vector2 delta = neigbor.pos - point.pos;
-                            int hits = Physics2D.RaycastNonAlloc(point.pos, delta.normalized, rayResults, delta.magnitude);
+                            int hits = Physics2D.CircleCastNonAlloc(point.pos, CircleTraceRadius, delta.normalized, rayResults, delta.magnitude);
                             if (CheckHits(hits, rayResults))
                             {
                                 point.dirs |= Dirs.UpRight;
@@ -413,7 +472,7 @@ public class SnailBotsX: MonoBehaviour
                         if (neigbor != null)
                         {
                             Vector2 delta = neigbor.pos - point.pos;
-                            int hits = Physics2D.RaycastNonAlloc(point.pos, delta.normalized, rayResults, delta.magnitude);
+                            int hits = Physics2D.CircleCastNonAlloc(point.pos, CircleTraceRadius, delta.normalized, rayResults, delta.magnitude);
                             if (CheckHits(hits, rayResults))
                             {
                                 point.dirs |= Dirs.Up;
@@ -426,7 +485,7 @@ public class SnailBotsX: MonoBehaviour
                         if (neigbor != null)
                         {
                             Vector2 delta = neigbor.pos - point.pos;
-                            int hits = Physics2D.RaycastNonAlloc(point.pos, delta.normalized, rayResults, delta.magnitude);
+                            int hits = Physics2D.CircleCastNonAlloc(point.pos, CircleTraceRadius, delta.normalized, rayResults, delta.magnitude);
                             if (CheckHits(hits, rayResults))
                             {
                                 point.dirs |= Dirs.UpLeft;
@@ -438,6 +497,7 @@ public class SnailBotsX: MonoBehaviour
             }
 			
             AllPoints = new List<NavPoint>();
+            SafeFloorPoints = new List<NavPoint>();
             // Remove points with 0 neighbors
             for (int x = 0; x < PointsX; x++)
             {
@@ -452,7 +512,7 @@ public class SnailBotsX: MonoBehaviour
 	                    }
 	                    else
 	                    {
-		                    point.neighbors = GetNeigborsDist(point);
+		                    point.neighbors = GenNeighborsDist(point);
 		                    AllPoints.Add(point);
 	                    }
                     }
@@ -470,46 +530,49 @@ public class SnailBotsX: MonoBehaviour
                 spawnPoints.Add(res.transform.position);
             }
 
-            // Flood fill from player spawns
-            HashSet<NavPoint> reachablePoints = new HashSet<NavPoint>();
-            Queue<NavPoint> queue = new Queue<NavPoint>();
-
-            // Initialize the queue with the nearest points to the spawn points
-            foreach (Vector2 spawnPoint in spawnPoints)
+            if (spawnPoints.Count > 0)
             {
-                NavPoint startPoint = GetNearestPoint(spawnPoint);
-                if (startPoint != null)
-                {
-                    queue.Enqueue(startPoint);
-                    reachablePoints.Add(startPoint);
-                }
-            }
+	            // Flood fill from player spawns
+	            HashSet<NavPoint> reachablePoints = new HashSet<NavPoint>();
+	            Queue<NavPoint> queue = new Queue<NavPoint>();
 
-            // Perform the flood fill
-            while (queue.Count > 0)
-            {
-                NavPoint current = queue.Dequeue();
-                foreach (var (neighbor, dist) in GetNeigborsDist(current))
-                {
-                    if (!reachablePoints.Contains(neighbor))
-                    {
-                        reachablePoints.Add(neighbor);
-                        queue.Enqueue(neighbor);
-                    }
-                }
-            }
+	            // Initialize the queue with the nearest points to the spawn points
+	            foreach (Vector2 spawnPoint in spawnPoints)
+	            {
+		            NavPoint startPoint = GetNearestPoint(spawnPoint);
+		            if (startPoint != null)
+		            {
+			            queue.Enqueue(startPoint);
+			            reachablePoints.Add(startPoint);
+		            }
+	            }
 
-            // Remove all points that are not reachable
-            for (int x = 0; x < PointsX; x++)
-            {
-                for (int y = 0; y < PointsY; y++)
-                {
-                    NavPoint point = Grid[x, y];
-                    if (point != null && !reachablePoints.Contains(point))
-                    {
-                        Grid[x, y] = null;
-                    }
-                }
+	            // Perform the flood fill
+	            while (queue.Count > 0)
+	            {
+		            NavPoint current = queue.Dequeue();
+		            foreach (var neighbor in GenNeighbors(current))
+		            {
+			            if (!reachablePoints.Contains(neighbor))
+			            {
+				            reachablePoints.Add(neighbor);
+				            queue.Enqueue(neighbor);
+			            }
+		            }
+	            }
+
+	            // Remove all points that are not reachable
+	            for (int x = 0; x < PointsX; x++)
+	            {
+		            for (int y = 0; y < PointsY; y++)
+		            {
+			            NavPoint point = Grid[x, y];
+			            if (point != null && !reachablePoints.Contains(point))
+			            {
+				            Grid[x, y] = null;
+			            }
+		            }
+	            }
             }
 
             // Rebuild the AllPoints list
@@ -521,10 +584,133 @@ public class SnailBotsX: MonoBehaviour
                     NavPoint point = Grid[x, y];
                     if (point != null)
                     {
-                        point.neighbors = GetNeigborsDist(point);
+                        point.neighbors = GenNeighborsDist(point);
                         AllPoints.Add(point);
                     }
                 }
+            }
+            
+            // Mark points in the air, increasing the counter for successive points in the air.
+            // Mark platform points. If a point has a platform underneath, it's a platform point.
+            // Mark dangerous points. If a point has no valid ground underneath, it has a dangerScale value of 1. For other points, assign a dangerScale equivalent to a average of the down/down-left/down-right neigbors' squared dangerScale to propagate it upwards.
+            for (int y = 0; y < PointsY; y++)
+            {
+	            for (int x = 0; x < PointsX; x++)
+	            {
+		            NavPoint point = Grid[x, y];
+		            if (point == null)
+			            continue;
+
+                    // Check for platform/danger points by raycasting down
+                    int hits = Physics2D.RaycastNonAlloc(point.pos, Vector2.down, rayResults, PointTargetScale, -1);
+                    point.airCount = 0;
+                    bool floor = false;
+                    bool danger = false;
+                    if (hits > 0)
+                    {
+                        for (int i = 0; i < hits; i++)
+                        {
+	                        var hit = rayResults[i];
+                            if (hit.collider == null) continue;
+                            var pe = hit.collider.GetComponent<ProtoshapeEdit>();
+                            if (hit.collider.gameObject.activeInHierarchy && hit.collider.gameObject.activeSelf && hit.collider.enabled && pe && pe.enabled && pe.mapProp.isActiveAndEnabled)
+                            {
+	                            if (pe.mapData.type == ProtoshapeEdit.ColliderType.Platform)
+	                            {
+		                            point.platform = true;
+		                            floor = true;
+		                            //point.dbgData = point.dbgData + " c " + hit.collider + " n " + hit.collider.gameObject.name + " p " + pe + " t " + pe.mapData.type + " cm " + String.Join(",", LayerMaskExtensions.MaskToNames(hit.collider.gameObject.layer)) + "\n";
+	                            }
+	                            else if (pe.mapData.type == ProtoshapeEdit.ColliderType.Solid || pe.mapData.type == ProtoshapeEdit.ColliderType.PlayersCollide)
+	                            {
+		                            floor = true;
+		                            //point.dbgData = point.dbgData + " c " + hit.collider + " n " + hit.collider.gameObject.name + " p " + pe + " t " + pe.mapData.type + " cm " + String.Join(",", LayerMaskExtensions.MaskToNames(hit.collider.gameObject.layer)) + "\n";
+		                            /*point.dbgData =
+			                            point.dbgData
+			                            + " c " + hit.collider
+			                            + " t " + pe.mapData.type
+			                            + " c " + hit.collider.shapeCount + " n " + hit.collider.gameObject.name
+			                            + " bo " + hit.collider.bounds
+			                            + " used " + hit.collider.usedByComposite
+			                            + " over " + hit.collider.OverlapPoint(point.pos + Vector2.down * PointTargetScale)
+			                            + " over " + hit.collider.OverlapPoint(hit.point)
+			                            + " frac " + hit.fraction
+			                            + " rigid " + hit.rigidbody.name
+		                            + "\n";*/
+	                            }
+	                            else if (pe.mapData.type == ProtoshapeEdit.ColliderType.Deadly)
+	                            {
+		                            danger = true;
+	                            }
+                            }
+                        }
+                    }
+
+                    if (!floor && !point.dirs.HasFlag(Dirs.Down) && (point.pos.y - PointTargetScale) <= 0) // No floor, edge of the map
+                    {
+	                    danger = true;
+                    }
+
+                    if (danger)
+                    {
+	                    point.dangerScale = 1f;
+                    }
+
+                    NavPoint downNeighbor = null;
+                    NavPoint downLeftNeighbor = null;
+                    NavPoint downRightNeighbor = null;
+                    
+                    if (y > 0 /*&& !floor*/)
+                    {
+	                    int neighbors = 1; // always count the down direction as a neighbor
+	                    float sum = 0f;
+	                    if (point.dirs.HasFlag(Dirs.Down))
+	                    {
+		                    downNeighbor = Grid[x, y - 1];
+		                    sum += downNeighbor.dangerScale * downNeighbor.dangerScale;
+	                    }
+	                    if (x > 0 && point.dirs.HasFlag(Dirs.DownLeft))
+	                    {
+		                    neighbors += 1;
+		                    downLeftNeighbor = Grid[x - 1, y - 1];
+		                    sum += downLeftNeighbor.dangerScale * downLeftNeighbor.dangerScale;
+	                    }
+	                    if (x < PointsX - 1 && point.dirs.HasFlag(Dirs.DownRight))
+	                    {
+		                    neighbors += 1;
+		                    downRightNeighbor = Grid[x + 1, y - 1];
+		                    sum += downRightNeighbor.dangerScale * downRightNeighbor.dangerScale;
+	                    }
+
+	                    if (!danger)
+	                    {
+		                    point.dangerScale = (sum / neighbors) * 0.975f;
+		                    if (point.dangerScale < 0.05f) // clip at 0.05
+			                    point.dangerScale = 0f;
+	                    }
+	                    
+	                    if ( downNeighbor != null
+		                    //point.dirs.HasFlag(Dirs.Down) && downNeighbor != null
+		                    && !(point.dirs.HasFlag(Dirs.Left) && !point.dirs.HasFlag(Dirs.DownLeft))
+		                    && !(point.dirs.HasFlag(Dirs.Right) && !point.dirs.HasFlag(Dirs.DownRight))
+		                    //&& !(!point.dirs.HasFlag(Dirs.Left) && point.dirs.HasFlag(Dirs.UpLeft))
+		                    //&& !(!point.dirs.HasFlag(Dirs.Right) && point.dirs.HasFlag(Dirs.UpRight))
+		                )
+	                    {
+		                    var min = downNeighbor.airCount;
+		                    if (downLeftNeighbor != null && downLeftNeighbor.airCount < min)
+			                    min = downLeftNeighbor.airCount;
+		                    if (downRightNeighbor != null && downRightNeighbor.airCount < min)
+			                    min = downRightNeighbor.airCount;
+		                    point.airCount = min + 1f;
+	                    }
+
+	                    if (point.airCount == 0 && point.dangerScale < 0.05f)
+		                {
+			                SafeFloorPoints.Add(point);
+	                    }
+                    }
+	            }
             }
 
             Ready = true;
@@ -546,6 +732,12 @@ public class SnailBotsX: MonoBehaviour
 	        return AllPoints[rand.Next(AllPoints.Count)];
         }
 
+        public static NavPoint GetRandomFloorPoint()
+        {
+	        var rand = new Random();
+	        return SafeFloorPoints[rand.Next(SafeFloorPoints.Count)];
+        }
+
         public static List<NavPoint> AStar(NavPoint start, NavPoint goal)
         {
             var cameFrom = new Dictionary<NavPoint, NavPoint>();
@@ -563,7 +755,10 @@ public class SnailBotsX: MonoBehaviour
                 }
                 foreach (var (neighbor, dist) in current.neighbors)
                 {
-                    var tentativeGScore = gScore[current] + dist;
+	                //var heightMod = 0;//dist * ((neighbor.airCount - current.airCount) / 10f);//neighbor.airCount > current.airCount ? 0.1f * dist : 0f;
+	                //var heightMod = (neighbor.airCount <= 0) ? 0 : ((neighbor.pos.y - current.pos.y) <= CircleTraceRadius ? 0 : (neighbor.pos.y - current.pos.y) / 2);
+	                var dangerMod = dist * neighbor.dangerScale * 4;
+	                var tentativeGScore = gScore[current] + dist + dangerMod;// + heightMod;
                     if (!gScore.ContainsKey(neighbor) || tentativeGScore < gScore[neighbor])
                     {
                         cameFrom[neighbor] = current;
@@ -724,17 +919,20 @@ public class SnailBotsX: MonoBehaviour
 			// Funnel
 			var currentTarget = nextWpPos;
 			var rayResults = new RaycastHit2D[32];
-
+			
 			{
 				var delta = (Vector2)navFinalTarget - playerPos;
-				int hits = Physics2D.RaycastNonAlloc(playerPos, delta.normalized, rayResults, delta.magnitude);
-				if (NavX.CheckHits(hits, rayResults))
+				if (delta.magnitude <= 6)
 				{
-					return navFinalTarget;
+					int hits = Physics2D.RaycastNonAlloc(playerPos, delta.normalized, rayResults, delta.magnitude);
+					if (NavX.CheckHits(hits, rayResults))
+					{
+						return navFinalTarget;
+					}
 				}
 			}
 			
-			for (int i = 0; i < Math.Min(navCurrentPath.Count, 16); i++)
+			for (int i = 0; i < Math.Min(navCurrentPath.Count, 8); i++)
 			{
 				NavX.NavPoint targ = navCurrentPath[i];
 				if (targ == null)
@@ -770,7 +968,8 @@ public class SnailBotsX: MonoBehaviour
 			mouseCurrent += mouseMovement;
 		}
 		
-		private bool isDeathmatch = false;
+		private bool isFFA = false;
+		private bool isCTF = false;
 		private NavX.NavPoint wpDeathmatch = null;
 		private Stopwatch wpDmWatch = new Stopwatch();
 		
@@ -811,8 +1010,16 @@ public class SnailBotsX: MonoBehaviour
 			this.ourFlag = ourFlag;
 			this.theirFlag = theirFlag;
 			
-			if(Map.GetLevelName().StartsWith("dm_"))
-				isDeathmatch = true;
+			//if(Map.GetLevelName().StartsWith("dm_"))
+			if (Teams.instance.teams.Count <= 1)
+			{
+				isFFA = true;
+			}
+
+			if (Flag._flags.Count >= 2)
+			{
+				isCTF = true;
+			}
 			
 			outputNames[IDX_OUT_HAXS] = "HAXS";
 			outputNames[IDX_OUT_JUMP] = "JUMP";
@@ -1013,6 +1220,26 @@ public class SnailBotsX: MonoBehaviour
 			GostekMovement gm = c.GetComponent<GostekMovement>();
 			if (!gm)
 				return;
+
+			{ // dogshit workaround
+				if (Teams.instance.teams.Count <= 1)
+				{
+					isFFA = true;
+				}
+				else
+				{
+					isFFA = false;
+				}
+
+				if (Flag._flags.Count >= 2)
+				{
+					isCTF = true;
+				}
+				else
+				{
+					isCTF = false;
+				}
+			}
 			
 			if(gm.v.superman && gm.v.grounded) {
 				//GameChat.ChatOrLog("SUPERMAN ON GROUND!!!");
@@ -1040,7 +1267,7 @@ public class SnailBotsX: MonoBehaviour
 				ResetNav();
 			}
 			
-			if(!isDeathmatch) {
+			if(isCTF) {
 				/*if(theirFlag == null || ourFlag == null) {
 					FindFlags();
 					return; // find flags first then
@@ -1477,7 +1704,7 @@ public class SnailBotsX: MonoBehaviour
 					continue;
 				
 				if(player.GetTeam() == plrToControl.GetTeam())
-					if(!isDeathmatch)
+					if(!isFFA)
 						continue;
 				
 				// does the player have spawnprotection?
@@ -1512,10 +1739,10 @@ public class SnailBotsX: MonoBehaviour
 			
 			lineReached = -403;
 			
-			if(isDeathmatch) {
+			if(!isCTF) {
 				if(wpDeathmatch == null) {
 					lineReached = -408;
-					wpDeathmatch = NavX.GetRandomPoint();
+					wpDeathmatch = NavX.GetRandomFloorPoint();
 					lineReached = -409;
 					wpDmWatch.Reset();
 					wpDmWatch.Start();
@@ -1526,7 +1753,7 @@ public class SnailBotsX: MonoBehaviour
 						wpDmWatch.Stop();
 						wpDmWatch.Reset();
 						wpDmWatch.Start();
-						wpDeathmatch = NavX.GetRandomPoint();
+						wpDeathmatch = NavX.GetRandomFloorPoint();
 					}
 					lineReached = -444;
 				}
@@ -1627,8 +1854,13 @@ public class SnailBotsX: MonoBehaviour
 			handicapsSpawnHealth = handi.spawnHealth;
 		}
 	}
-	
-	private void Awake() {
+
+	private int SetupTimer = 10;
+	private bool SetupDone = false;
+
+	private void Setup()
+	{
+		SetupDone = true;
 		if(!Net.IsServer) {
 			Eventor.RemoveListener(Events.Player_Joined, OnPlayerJoinedLocal);
 			Eventor.AddListener(Events.Player_Joined, OnPlayerJoinedLocal);
@@ -1650,7 +1882,7 @@ public class SnailBotsX: MonoBehaviour
 		
 		GameChat.instance.OnChat.RemoveListener(this.OnChat);
 		Eventor.RemoveListener(Events.Player_Joined, OnPlayerJoined);
-        Eventor.RemoveListener(Events.Player_Left, OnPlayerLeft);
+		Eventor.RemoveListener(Events.Player_Left, OnPlayerLeft);
 		Eventor.RemoveListener(Events.Died, OnDied);
 		
 		NavX.InitializeGlobal();
@@ -1659,11 +1891,42 @@ public class SnailBotsX: MonoBehaviour
 		
 		GameChat.ChatOrLog("INITIALIZED!");
 		
-		
 		GameChat.instance.OnChat.AddListener(this.OnChat);
 		Eventor.AddListener(Events.Player_Joined, OnPlayerJoined);
-        Eventor.AddListener(Events.Player_Left, OnPlayerLeft);
+		Eventor.AddListener(Events.Player_Left, OnPlayerLeft);
 		Eventor.AddListener(Events.Died, OnDied);
+	}
+	
+	private void Awake()
+	{
+		//SetupTimer = 10;
+		Setup();
+	}
+	
+	private void FixedUpdate()
+	{
+		/*if (SetupTimer > 0)
+		{
+			SetupTimer--;
+		}
+		else if (!SetupDone)
+		{
+			Setup();
+		}
+
+		if (!SetupDone)
+			return;*/
+		
+		if (!Net.IsServer)
+		{
+			return;
+		}
+		
+		if(stopped)
+			return;
+		
+		foreach(SnailBot snailBot in snailBots)
+			snailBot.SetupDecision();
 	}
 	
 	private void ShowFlags() {
@@ -1814,49 +2077,74 @@ public class SnailBotsX: MonoBehaviour
 			GameCamera camera = GameCamera.Get;
 			line = 2;
 
-			if (local.IsSpectator() && camera && camera.Target)
+			if (true && Net.IsServer && NavX.Ready && DEBUG)
+			{
+				line = 21;
+				// Draw all points in view
+				foreach (var point in NavX.AllPoints)
+				{
+					Vector2 pointS = W2S(point.pos);
+					if (pointS.x < 0 || pointS.y < 0) continue;
+					if (pointS.x >= Screen.width || pointS.y >= Screen.height) continue;
+					if (point.dangerScale > 0.5)
+					{
+						GUI.skin.label.normal.textColor = new Color(1f, 1f - ((point.dangerScale - 0.5f) * 2), 0f, 1f);
+					}
+					else
+					{
+						GUI.skin.label.normal.textColor = new Color(point.dangerScale * 2, 1f, 0f, 1f);
+					}
+					GUI.Label(new Rect(pointS.x - 3, pointS.y - 22, 20, 28), ".");
+					//GUI.Label(new Rect(pointS.x - 5, pointS.y - 10, 100, 100), point.airCount.ToString());
+					GUI.skin.label.normal.textColor = new Color(1f, 1f, 1f, 0.5f);
+					/*foreach (var (neigbor, dist) in point.neighbors)
+					{
+						Vector2 npS = W2S(point.pos + ((neigbor.pos - point.pos) / 3));
+						GUI.Label(new Rect(npS.x - 3, npS.y - 22, 20, 28), ".");
+					}*/
+				}
+			}
+
+			if (local.IsSpectator() && camera && camera.Target && DEBUG)
 			{
 				GUI.skin.label.normal.textColor = new Color(1f, 0f, 0f, 1f);
 				Vector3 pointer = camera.Target.input.GetPointer(Pointer.AimWorld);
 				Vector3 player = camera.Target.transform.position;
 				line = 3;
-				//camera.MoveToPosition(player);
-				// outdated pointer, we need to extrapolate it
-				//if (pointer == camera.Target.prevInput.GetPointer(Pointer.AimWorld))
-				//{
-				// how do we do this?
-				//}
+				
 				Vector2 pointerS = W2S(pointer);
 				Vector2 playerS = W2S(player);
 				Vector2 deltaStep = pointerS - playerS;
-				DrawDottedLine(playerS, pointerS, 30);
+				//DrawDottedLine(playerS, pointerS, 30);
 				GUI.Label(new Rect(pointerS.x - 7, pointerS.y - 16, 100, 100), "X");
 				line = 4;
 
-				if (!Net.IsServer)
+				if (!Net.IsServer || !DEBUG)
 					return;
 
 				SnailBot bot = FindSnailBotForPlayer(camera.Target.player);
 
-				{
-					GUI.skin.label.normal.textColor = new Color(1f, 1f, 1f, 1f);
-					for (var i = 0; i < bot.values.Length; i++)
-					{
-						var val = bot.values[i];
-						var name = bot.valueNames[i];
-						GUI.Label(new Rect(100, 40 + i * 30, 500, 500), i + " : " + name + " : " + val);
-					}
-					for (var i = 0; i < bot.outputs.Length; i++)
-					{
-						var val = bot.outputs[i];
-						var name = bot.outputNames[i];
-						GUI.Label(new Rect(300, 40 + i * 30, 500, 500), i + " : " + name + " : " + val);
-					}
-				}
+				line = 41;
 				
-				line = 5;
 				if (bot != null)
 				{
+					{
+						GUI.skin.label.normal.textColor = new Color(1f, 1f, 1f, 1f);
+						for (var i = 0; i < bot.values.Length; i++)
+						{
+							var val = bot.values[i];
+							var name = bot.valueNames[i];
+							GUI.Label(new Rect(100, 40 + i * 30, 500, 500), i + " : " + name + " : " + val);
+						}
+						for (var i = 0; i < bot.outputs.Length; i++)
+						{
+							var val = bot.outputs[i];
+							var name = bot.outputNames[i];
+							GUI.Label(new Rect(300, 40 + i * 30, 500, 500), i + " : " + name + " : " + val);
+						}
+					}
+					
+					line = 5;
 					if (!bot.navFinalTarget.Equals(Vector3.zero))
 					{
 						GUI.skin.label.normal.textColor = new Color(1f, 1f, 0f, 1f);
@@ -1897,39 +2185,7 @@ public class SnailBotsX: MonoBehaviour
 					}
 				}
 			}
-
-			// Map map = Map.Get;
-			// int i = 0;
-			// Collider2D[] results = new Collider2D[1];
-			// foreach (GameObject gameObject in map.combine) {
-			// ProtoshapeEdit[] componentsInChildren = gameObject.GetComponentsInChildren<ProtoshapeEdit>();
-			// for (int y = 0; y < componentsInChildren.Length; y++)
-			// {
-			// ProtoshapeEdit shape_edit = componentsInChildren[y];
-			// ProtoShape2D shape = shape_edit.ps2d;
-			// switch (shape_edit.mapData.type) {
-			// case ProtoshapeEdit.ColliderType.Solid:
-			// case ProtoshapeEdit.ColliderType.PlayersCollide:
-			// case ProtoshapeEdit.ColliderType.Platform:
-			// case ProtoshapeEdit.ColliderType.Climbable:
-			// foreach (PS2DColliderPoint point in shape.cpoints) {
-			// Vector2 wp = point.wPosition;
-			// wp += Vector2.up;//point.normal.normalized;
-			// Vector2 pt = camera.cam.WorldToScreenPoint(wp);
-			// int hits = Physics2D.OverlapPointNonAlloc(wp, results, WaypointX.raycastLayer);
-			// if (hits < 1)
-			// GUI.skin.label.normal.textColor = new Color(0f, 1f, 0f, 1f);
-			// else
-			// GUI.skin.label.normal.textColor = new Color(1f, 0f, 0f, 1f);
-			// GUI.Label(new Rect(pt.x - 5, Screen.height-pt.y - 20, 100, 100), "p");
-			// }
-			// break;
-			// default:
-			// break;
-			// }
-			// //GUI.Label(new Rect(600, 150 + i, 300, 100), componentsInChildren.Length.ToString());
-			// }
-			// }
+			
 		} catch (System.Exception ex) {
 			Debug.Log($"[BotsX.OnGUI] @@@@@ ERROR @@@@@ AT LINE " + line);
 			try {
@@ -1981,30 +2237,18 @@ public class SnailBotsX: MonoBehaviour
 	}
 
 	public static SnailBotsX Instance = null;
+
 	private void Initialize()
 	{
 		Instance = this;
 		UpdateVariables();
 		snailBots.Clear();
-		foreach(Player player in Players.Get.GetBots()) {
+		foreach (Player player in Players.Get.GetBots())
+		{
 			AddSnailBotForPlayer(player);
 		}
-		stopped = false;
-	}
-	
-	private void FixedUpdate() {
-		//TestCam();
 
-		if (!Net.IsServer)
-		{
-			return;
-		}
-		
-		if(stopped)
-			return;
-		
-		foreach(SnailBot snailBot in snailBots)
-			snailBot.SetupDecision();
+		stopped = false;
 	}
 }
 

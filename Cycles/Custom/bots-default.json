@@ -2,184 +2,367 @@
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_hormone",
-    "Modifiers": [
-      "BotsX",
-      "ReverseFlags"
-    ],
-    "Condition": "players >= 4 && players <= 8"
+    "Modifiers": ["BotsX","RankedWM","ReverseFlags"],
+    "Condition": "players >= 6 && players <= 8"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_laos",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 8"
+    "Level": "ctf_spark",
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players <= 6 || players >= 14"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "dom_silo",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 8"
+    "Level": "ctf_mint",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_steel",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_cobra",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_snakebite",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_crossfire",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Level": "ctf_havoc",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
   },
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_wretch",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_obelisk",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_omen",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_nuvulkan",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_guardian",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_conga",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_x",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_rotten",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_limbo",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 4 && players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_atlantis",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_sigma",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_tide2",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
   },
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_dogbite",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 10"
   },
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_campsite",
-    "Modifiers": ["BotsX"],
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_abyss",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_aftermath",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_arabic",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_violet",
+    "Modifiers": ["BotsX","RankedWM"],
     "Condition": "players >= 6"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_lanubya",
-    "Modifiers": ["BotsX"],
+    "Level": "ctf_ice",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_project",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_newbia",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_crossfire",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_tyrus",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_steel",
+    "Modifiers": ["BotsX","RankedWM"],
     "Condition": "players >= 6"
   },
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_ash",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players <= 10"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_x",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Level": "ctf_lava",
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players >= 6 && players <= 10"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_x",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
+    "Level": "ctf_clash",
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players <= 10"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_guardian",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_limbo",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_atlantis",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_dusk",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_voland",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 8"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_busta",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_brutalist",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 8"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_basalt",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 6"
-  },
-  {
-    "Rules": "CaptureTheFlag",
-    "Level": "ctf_anthill",
-    "Modifiers": ["BotsX"],
-    "Condition": "players <= 6"
+    "Level": "ctf_kyoto",
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players >= 6 && players <= 8"
   },
   {
     "Rules": "CaptureTheFlag",
     "Level": "ctf_huracan",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 4"
+    "Modifiers": ["BotsX","RankedWM"],
+    "condition": "players >= 6"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_jungle",
-    "Modifiers": ["BotsX"],
+    "Level": "ctf_anthill",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_viral",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_cargo",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_cobra",
+    "Modifiers": ["BotsX","RankedWM"],
     "Condition": "players >= 6"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_newbia",
-    "Modifiers": ["BotsX"],
-    "Condition": "players >= 4"
+    "Level": "ctf_duskwind",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 10"
   },
   {
     "Rules": "CaptureTheFlag",
-    "Level": "ctf_spark",
-    "Modifiers": ["BotsX"],
-    "Condition": "players <= 6"
+    "Level": "ctf_snakebite",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6"
   },
   {
-    "Rules": "GunGame",
-    "Level": "dm_gear",
-    "Modifiers": ["BotsX", "NoWeaponPickup"],
-    "Condition": "players < 8"
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_autumnrush",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6 && players <= 12"
   },
   {
-    "Rules": "GunGame",
-    "Level": "dm_lab",
-    "Modifiers": ["BotsX", "NoWeaponPickup"],
-    "Condition": "players < 8"
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_dopamine",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6"
   },
   {
-    "Rules": "GunGame",
-    "Level": "dm_zero",
-    "Modifiers": ["BotsX", "NoWeaponPickup"],
-    "Condition": "players < 8"
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_basalt",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players <= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_flash",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8 && players <= 14"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_inferno",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8 && players <= 14"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_division",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8 && players <= 12"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_busta",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8 && players < 14"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_brutalist",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_death2",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_breeze",
+    "Modifiers": ["BotsX","RankedWM"],
+    "Condition": "players >= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_mfm",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_jungle",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_hive",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_ash2144",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_voland",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_equinox",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_blox",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_flagcave",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 10"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_stratus",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_laos",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 6"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_seawell",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
+  },
+  {
+    "Rules": "CaptureTheFlag",
+    "Level": "ctf_lanubya",
+    "Modifiers": ["BotsX","RankedWM","Clusterfuck"],
+    "Condition": "players >= 8"
   }
 ]
